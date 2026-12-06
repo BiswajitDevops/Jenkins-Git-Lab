@@ -1,1 +1,2 @@
 Testing Jenkins automatic pipeline
+Jenkins automatic trigger testing 2
