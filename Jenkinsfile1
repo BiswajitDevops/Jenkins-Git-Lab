@@ -1,0 +1,85 @@
+
+pipeline {
+    agent none
+
+    options {
+        skipDefaultCheckout(true)
+    }
+
+    stages {
+
+        // STAGE 1: DEPLOY TO TEST SERVER
+
+        stage('test') {
+
+            agent {
+                label 'test-server'
+            }
+
+            steps {
+
+                echo 'Deploying application to TEST server'
+
+                // Pull Git files
+                checkout scm
+
+                // Copy files to Test server
+                bat '''
+                if not exist C:\\Jenkins\\Test mkdir C:\\Jenkins\\Test
+
+                robocopy "%WORKSPACE%" "C:\\Jenkins\\Test" /E /XD .git
+
+                if errorlevel 8 exit /b 1
+                exit /b 0
+                '''
+
+                echo 'TEST deployment successful'
+
+                // Save the same source files for production
+                stash name: 'application-files',
+                      includes: '**/*',
+                      excludes: '.git/**'
+            }
+        }
+
+        // STAGE 2: DEPLOY TO PRODUCTION
+        // Runs only if TEST stage succeeds
+
+        stage('prod') {
+
+            agent {
+                label 'prod-server'
+            }
+
+            steps {
+
+                echo 'Deploying application to PRODUCTION server'
+
+                // Receive files from Test stage
+                unstash 'application-files'
+
+                // Copy files to Prod server
+                bat '''
+                if not exist C:\\Jenkins\\Prod mkdir C:\\Jenkins\\Prod
+
+                robocopy "%WORKSPACE%" "C:\\Jenkins\\Prod" /E /XD .git
+
+                if errorlevel 8 exit /b 1
+                exit /b 0
+                '''
+
+                echo 'PRODUCTION deployment successful'
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'CI/CD PIPELINE COMPLETED SUCCESSFULLY'
+        }
+
+        failure {
+            echo 'PIPELINE FAILED - CHECK CONSOLE OUTPUT'
+        }
+    }
+}
