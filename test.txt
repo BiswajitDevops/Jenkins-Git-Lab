@@ -1,0 +1,2 @@
+This is my Jenkins Git Integration Lab.
+Testing automatic pipeline trigger from develop branch.
